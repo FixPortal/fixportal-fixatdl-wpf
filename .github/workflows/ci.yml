@@ -18,12 +18,30 @@ concurrency:
 jobs:
   build-and-test:
     name: Build and test (Windows)
+    # windows-latest is deliberate: the WPF projects target net10.0-windows and the UI tests need an STA desktop.
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # This job also runs on tags and packs there, so prove the tagged commit is on main before
+      # anything is restored or built. Public repo: the fetch needs no token.
+      - name: Assert the tagged commit is reachable from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Unconditional step: gate coverage refuses a step-level if on a gate feeder, so the
+          # non-tag runs (PR, main) exit here instead.
+          if [ "$GITHUB_REF_TYPE" != tag ]; then
+            echo "Not a tag run; nothing to assert."
+            exit 0
+          fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' names a commit that is not reachable from main. Only reviewed, merged commits may be released."
+            exit 1
+          fi
       # Workflow linting runs in the Linux gate-coverage job below, not here: actionlint's
       # shellcheck pass stalled on windows-latest (2026-09-24, 589 s against a usual ~25 s,
       # tripping this job's 10-minute timeout) on the canonical review-tier.yml.
@@ -240,6 +258,14 @@ jobs:
           shellcheck: true
       - name: Require a tag reachable from main
         run: git merge-base --is-ancestor "${GITHUB_SHA}^{commit}" origin/main
+      - name: Assert the tagged commit is an ancestor of main
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::Tag '${GITHUB_REF_NAME}' names a commit that is not reachable from main. Only reviewed, merged commits may be released."
+            exit 1
+          fi
       # No dotnet-version: setup-dotnet installs from global.json, the single SDK pin.
       - uses: actions/setup-dotnet@v6
       - uses: actions/download-artifact@v8
