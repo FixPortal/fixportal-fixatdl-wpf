@@ -40,7 +40,10 @@ public class ThemeStandaloneTests
 
                 control.ApplyTemplate();
 
+                // The default WPF Control template targets Control; only the theme's own template
+                // targets the concrete control type.
                 control.Template.Should().NotBeNull();
+                control.Template.TargetType.Should().Be(controlType);
             }
             finally
             {

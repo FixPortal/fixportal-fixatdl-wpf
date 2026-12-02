@@ -1,9 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <PackageId>FixPortal.FixAtdl.Wpf.Core</PackageId>
     <IsPackable>true</IsPackable>
+    <!-- Audit F1: a pack that removes or changes a public member of the last published release fails. Raise the baseline after each release. CP0003 (assembly version below the baseline) is ignored because non-tag CI builds pack as 1.0.0. -->
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion>1.0.7</PackageValidationBaselineVersion>
+    <NoWarn>$(NoWarn);CP0003</NoWarn>
     <Description>Platform-independent view models, state rules and validation for the FixPortal FIXatdl WPF adapter.</Description>
   </PropertyGroup>
 
