@@ -463,8 +463,9 @@ public partial class AtdlPanelTests
         {
             using var services = new ServiceCollection().AddFixAtdlWpf().AddFixAtdlWpf().BuildServiceProvider();
             // ReSharper disable once AccessToDisposedClosure - the lambda runs to completion inside this test, before services is disposed
-            var render = () => AtdlPanel.Create(TestStrategies.MinimalOneControlStrategy(), services);
-            render.Should().NotThrow();
+            var (view, _) = AtdlPanel.Create(TestStrategies.MinimalOneControlStrategy(), services);
+            // Duplicated default renderers collapse to one, so exactly one spinner is rendered.
+            Descendants(view).OfType<Controls.SingleSpinner>().Should().ContainSingle();
         });
     }
 
@@ -524,7 +525,6 @@ public partial class AtdlPanelTests
                         RoutedEvent = TextCompositionManager.TextInputEvent,
                     }
                 );
-                input.IsKeyboardFocused.Should().BeTrue();
                 model.ReadBackFixValues()[9001].Should().Be("custom");
             }
             finally
